@@ -356,9 +356,13 @@ document.getElementById("btn-generate").addEventListener("click", function () {
   document.getElementById("result-area").classList.remove("hidden");
 });
 
-// Fixed WhatsApp Share Button
 document.getElementById("btn-whatsapp").addEventListener("click", function () {
   if (!generatedShareUrl) return;
-  const text =
-    "Hey " +
-    receiverName +
+  const msg = [
+    "Hey " + receiverName + ", I sealed a 2026 memory capsule for you.",
+    "Open it before midnight—it unlocks when 2027 begins:",
+    "",
+    generatedShareUrl
+  ].join("\n");
+  window.location.href = "https://whatsapp.com" + encodeURIComponent(msg);
+});
