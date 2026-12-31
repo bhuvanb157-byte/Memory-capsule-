@@ -350,7 +350,7 @@ document.getElementById("btn-generate").addEventListener("click", function () {
   receiverName = to;
   const encoded = encodeData({ f: from, t: to, m: msg });
   const baseUrl = window.location.origin + window.location.pathname;
-  generatedShareUrl = baseUrl + "?d=" + encoded;
+  generatedShareUrl = baseUrl + "#d=" + encoded;
 
   document.getElementById("share-url").textContent = generatedShareUrl;
   document.getElementById("result-area").classList.remove("hidden");
@@ -358,11 +358,135 @@ document.getElementById("btn-generate").addEventListener("click", function () {
 
 document.getElementById("btn-whatsapp").addEventListener("click", function () {
   if (!generatedShareUrl) return;
-  const msg = [
-    "Hey " + receiverName + ", I sealed a 2026 memory capsule for you.",
-    "Open it before midnight—it unlocks when 2027 begins:",
-    "",
-    generatedShareUrl
-  ].join("\n");
-  window.location.href = "https://whatsapp.com" + encodeURIComponent(msg);
+  const msg =
+    "Hey " +
+    receiverName +
+    ", I sealed a 2026 memory capsule for you. Open it before midnight—it unlocks when 2027 begins:\n\n" +
+    generatedShareUrl;
+  window.location.href = "https://wa.me" + encodeURIComponent(msg);
 });
+
+function fallbackCopy(text) {
+  const temp = document.createElement("textarea");
+  temp.value = text;
+  temp.style.position = "fixed";
+  temp.style.opacity = "0";
+  document.body.appendChild(temp);
+  temp.focus();
+  temp.select();
+  try {
+    document.execCommand("copy");
+    alert("Link copied!");
+  } catch (err) {
+    alert("Long-press the golden link above to copy it.");
+  }
+  document.body.removeChild(temp);
+}
+
+document.getElementById("btn-copy").addEventListener("click", function () {
+  if (!generatedShareUrl) return;
+  const copyBtn = document.getElementById("btn-copy");
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard
+      .writeText(generatedShareUrl)
+      .then(function () {
+        copyBtn.textContent = "Copied!";
+        setTimeout(function () {
+          copyBtn.textContent = "Copy Link";
+        }, 2000);
+      })
+      .catch(function () {
+        fallbackCopy(generatedShareUrl);
+      });
+  } else {
+    fallbackCopy(generatedShareUrl);
+  }
+});
+
+document.getElementById("btn-preview").addEventListener("click", function () {
+  const from = document.getElementById("from-input").value.trim() || "You";
+  const to = document.getElementById("to-input").value.trim() || "Your Friend";
+  const msg =
+    document.getElementById("msg-input").value.trim() ||
+    "Here's to every late-night laugh, random plan, and unforgettable moment we shared in 2026. Ready for 2027 with you.";
+
+  mode = "fireworks";
+  launchRocket();
+  launchRocket();
+
+  createView.classList.add("hidden");
+  revealView.classList.remove("hidden");
+  document.getElementById("reveal-header").textContent = "Preview • For " + to + " from " + from;
+  document.getElementById("reveal-message").textContent = msg;
+
+  revealActionBtn.textContent = "Back to Edit";
+  revealActionBtn.onclick = exitPreview;
+});
+
+document.getElementById("btn-sound").addEventListener("click", toggleSound);
+
+document.body.addEventListener("click", function (e) {
+  if (mode === "blackhole" && !soundEnabled && e.target.id !== "btn-sound") {
+    toggleSound();
+  }
+});
+
+function loadCapsuleFromUrl() {
+  const hashStr = window.location.hash.startsWith("#d=") ? window.location.hash.slice(3) : "";
+  const searchStr = new URLSearchParams(window.location.search).get("d") || "";
+  const dataParam = hashStr || searchStr;
+
+  if (!dataParam) return;
+
+  const data = decodeData(dataParam);
+  if (!data) return;
+
+  createView.classList.add("hidden");
+
+  function checkTime() {
+    const now = Date.now();
+    const diff = UNLOCK_TIME - now;
+
+    if (diff <= 0) {
+      stopSpaceDrone();
+      document.body.classList.remove("void-black");
+      mode = "fireworks";
+      launchRocket();
+      launchRocket();
+
+      lockView.classList.add("hidden");
+      revealView.classList.remove("hidden");
+      document.getElementById("reveal-header").textContent = "For " + data.t + " • From " + data.f;
+      document.getElementById("reveal-message").textContent = data.m;
+      return true;
+    } else {
+      document.body.classList.add("void-black");
+      mode = "blackhole";
+      lockView.classList.remove("hidden");
+      document.getElementById("lock-subtitle").textContent = "For " + data.t + " • Sealed by " + data.f;
+
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / 1000 / 60) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+
+      document.getElementById("days").textContent = String(d).padStart(2, "0");
+      document.getElementById("hours").textContent = String(h).padStart(2, "0");
+      document.getElementById("mins").textContent = String(m).padStart(2, "0");
+      document.getElementById("secs").textContent = String(s).padStart(2, "0");
+
+      playTick();
+      return false;
+    }
+  }
+
+  if (!checkTime()) {
+    const interval = setInterval(function () {
+      if (checkTime()) clearInterval(interval);
+    }, 1000);
+  }
+}
+
+loadCapsuleFromUrl();
+window.addEventListener("hashchange", loadCapsuleFromUrl);
