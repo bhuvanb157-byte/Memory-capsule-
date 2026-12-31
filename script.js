@@ -47,7 +47,7 @@ function startSpaceDrone() {
   droneGain = audioCtx.createGain();
 
   osc.type = "sawtooth";
-  osc.frequency.value = 55; // Deep low A1 space rumble
+  osc.frequency.value = 55;
   filter.type = "lowpass";
   filter.frequency.value = 130;
 
@@ -244,7 +244,7 @@ function animate() {
 
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+      ctx.fillStyle = "rgba(255, 255, 255, " + s.alpha + ")";
       ctx.fill();
     }
   } else if (mode === "blackhole") {
@@ -297,17 +297,20 @@ function animate() {
 }
 animate();
 
-// App State & Link Logic
+// App State & URL-Safe Encoding
 let generatedShareUrl = "";
 let receiverName = "";
 
 function encodeData(obj) {
-  return btoa(encodeURIComponent(JSON.stringify(obj)));
+  const b64 = btoa(encodeURIComponent(JSON.stringify(obj)));
+  return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 function decodeData(str) {
   try {
-    return JSON.parse(decodeURIComponent(atob(str)));
+    let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    return JSON.parse(decodeURIComponent(atob(b64)));
   } catch (e) {
     return null;
   }
@@ -334,7 +337,7 @@ function exitPreview() {
 
 revealActionBtn.onclick = resetApp;
 
-document.getElementById("btn-generate").addEventListener("click", () => {
+document.getElementById("btn-generate").addEventListener("click", function () {
   const from = document.getElementById("from-input").value.trim();
   const to = document.getElementById("to-input").value.trim();
   const msg = document.getElementById("msg-input").value.trim();
@@ -347,15 +350,15 @@ document.getElementById("btn-generate").addEventListener("click", () => {
   receiverName = to;
   const encoded = encodeData({ f: from, t: to, m: msg });
   const baseUrl = window.location.origin + window.location.pathname;
-  generatedShareUrl = `${baseUrl}?d=${encoded}`;
+  generatedShareUrl = baseUrl + "?d=" + encoded;
 
   document.getElementById("share-url").textContent = generatedShareUrl;
   document.getElementById("result-area").classList.remove("hidden");
 });
 
-document.getElementById("btn-whatsapp").addEventListener("click", () => {
+// Fixed WhatsApp Share Button
+document.getElementById("btn-whatsapp").addEventListener("click", function () {
   if (!generatedShareUrl) return;
-  const text = `Hey ${receiverName}, I sealed a 2026 memory capsule for you. Open it before midnight—it unlocks when 2027 begins:\n\n${generatedShareUrl}`;
-  window.open(`https://whatsapp.com{encodeURIComponent(text)}`, "_blank");
-});
-
+  const text =
+    "Hey " +
+    receiverName +
